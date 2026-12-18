@@ -1,0 +1,89 @@
+name: Arbiter Evaluation
+
+run-name: Evaluation for ${{ github.event.client_payload.evaluation_id }}
+
+on:
+  repository_dispatch:
+    types:
+      - arbiter.evaluate.v1
+
+permissions:
+  contents: read
+
+jobs:
+  announce:
+    name: Register Evaluation
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Notify Supabase
+        env:
+          EVALUATION_ID: ${{ github.event.client_payload.evaluation_id }}
+          VERSION: "1.0.0"
+          RUN_ID: ${{ github.run_id }}
+          CALLBACK_URL: ${{ secrets.ARBITER_CALLBACK_URL }}
+          CALLBACK_SECRET: ${{ secrets.ARBITER_CALLBACK_SECRET }}
+          PROJECT_ID: ${{ github.event.client_payload.project_id }}
+          TASK_ID: ${{ github.event.client_payload.task_id }}
+          PROJECT_VERSION: ${{ github.event.client_payload.project_version }}
+          COMMIT_SHA: ${{ github.event.client_payload.commit_sha }}
+
+        run: |
+          echo "Registering evaluation: $EVALUATION_ID"
+          echo "GitHub Run ID: $RUN_ID"
+
+          # TODO:
+          # Send evaluation_id and run_id to Supabase.
+          # Update evaluation status to running.
+
+  evaluate:
+    name: Execute Student Evaluation
+    needs: announce
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    env:
+      EVALUATION_ID: ${{ github.event.client_payload.evaluation_id }}
+      PROJECT_ID: ${{ github.event.client_payload.project_id }}
+      TASK_ID: ${{ github.event.client_payload.task_id }}
+      PROJECT_VERSION: ${{ github.event.client_payload.project_version }}
+      COMMIT_SHA: ${{ github.event.client_payload.commit_sha }}
+      ENTRYPOINT: ${{ github.event.client_payload.entrypoint }}
+      REQUIRES_FOLDER: ${{ github.event.client_payload.requires_folder }}
+      FOLDER_NAME: ${{ github.event.client_payload.folder_name }}
+      WORKSPACE: ${{ github.workspace }}
+
+    steps:
+      - name: Checkout Arbiter Repository
+        uses: actions/checkout@v6
+        with:
+          repository: ${{ secrets.ARBITER_REPO }}
+          token: ${{ secrets.ARBITER_PAT }}
+          path: arbiter
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: arbiter/package-lock.json
+
+      - name: Checkout Student Repository
+        uses: actions/checkout@v6
+        with:
+          repository: ${{ github.event.client_payload.student_repository }}
+          ref: ${{ github.event.client_payload.commit_sha }}
+          path: student
+          sparse-checkout: |
+            ${{ github.event.client_payload.requires_folder == true && github.event.client_payload.folder_name || github.event.client_payload.entrypoint }}
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - name: Install Arbiter Dependencies
+        working-directory: arbiter
+        run: npm ci --no-audit --no-fund
+
+      - name: Run Arbiter Evaluator
+        working-directory: arbiter
+        run: npm run start
