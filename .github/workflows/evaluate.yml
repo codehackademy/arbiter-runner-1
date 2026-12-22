@@ -62,7 +62,7 @@ jobs:
           token: ${{ secrets.ARBITER_PAT }}
           path: arbiter
           sparse-checkout: |
-            dist
+            dist/*
             package.json
             package-lock.json
           sparse-checkout-cone-mode: false
