@@ -61,6 +61,10 @@ jobs:
           repository: ${{ secrets.ARBITER_REPO }}
           token: ${{ secrets.ARBITER_PAT }}
           path: arbiter
+          sparse-checkout: |
+            dist
+            package.json
+          sparse-checkout-cone-mode: false
 
       - name: Setup Node.js
         uses: actions/setup-node@v7
@@ -82,7 +86,7 @@ jobs:
 
       - name: Install Arbiter Dependencies
         working-directory: arbiter
-        run: npm ci --no-audit --no-fund
+        run: npm ci --no-audit --no-fund --omit=dev
 
       - name: Run Arbiter Evaluator
         working-directory: arbiter
