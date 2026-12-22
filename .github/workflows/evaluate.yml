@@ -74,6 +74,17 @@ jobs:
           cache: npm
           cache-dependency-path: arbiter/package-lock.json
 
+      - name: Checkout Project Directory Configs And Tests
+        uses: actions/checkout@v6
+        with:
+          repository: ${{ github.event.client_payload.student_repository }}
+          token: ${{ secrets.ARBITER_PAT }}
+          # To include specfic commit hash later
+          path: arbiter
+          sparse-checkout: |
+            ${{ github.event.client_payload.project_id }}
+          sparse-checkout-cone-mode: false
+
       - name: Checkout Student Repository
         uses: actions/checkout@v6
         with:
