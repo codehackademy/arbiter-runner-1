@@ -64,6 +64,7 @@ jobs:
           sparse-checkout: |
             dist
             package.json
+            package-lock.json
           sparse-checkout-cone-mode: false
 
       - name: Setup Node.js
