@@ -80,7 +80,7 @@ jobs:
           repository: ${{ secrets.PROJECT_REPO }}
           token: ${{ secrets.ARBITER_PAT }}
           # To include specfic commit hash later
-          path: ${{ github.event.client_payload.project_id }}
+          path: projects
           sparse-checkout: |
             ${{ github.event.client_payload.project_id }}
           sparse-checkout-cone-mode: false
